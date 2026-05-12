@@ -10,3 +10,32 @@ Future<List<BiometricType>> getAvailableBiometrics() async {
   // BiometricType.weak = face Android (2D), BiometricType.strong = fingerprint/iris
 }
 
+Future<bool> authenticate({String reason = '...'}) async {
+  // 1. Pre-check: apakah hardware tersedia?
+  final bool available = await isBiometricAvailable();
+  if (!available) throw BiometricException(code: noBiometricHardware, ...);
+
+  // 2. Pre-check: apakah sudah ada biometrik terdaftar?
+  final List<BiometricType> types = await getAvailableBiometrics();
+  if (types.isEmpty) throw BiometricException(code: notEnrolled, ...);
+
+  // 3. Tampilkan dialog biometrik OS
+  final bool result = await _auth.authenticate(
+    localizedReason: reason,           // Teks yang muncul di dialog
+    authMessages: [
+      AndroidAuthMessages(
+        signInTitle: 'Verifikasi Diperlukan',
+        cancelButton: 'Batal',
+        signInHint: 'Tempelkan jari atau arahkan wajah',
+      ),
+    ],
+    biometricOnly: false,              // false = izinkan fallback PIN/pattern OS
+    sensitiveTransaction: true,        // true = tidak izinkan face 2D (Class 2)
+    persistAcrossBackgrounding: true,  // dialog tetap muncul setelah app di-background
+  );
+
+  // 4. result=false tanpa exception = user tekan Batal
+  if (!result) throw BiometricException(code: userCanceled, ...);
+
+  return true;
+}
