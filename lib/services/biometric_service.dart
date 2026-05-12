@@ -4,3 +4,9 @@ Future<bool> isBiometricAvailable() async {
   return canCheck && isSupported;
 }
 
+Future<List<BiometricType>> getAvailableBiometrics() async {
+  return await _auth.getAvailableBiometrics();
+  // Mengembalikan list: [BiometricType.fingerprint, BiometricType.face, ...]
+  // BiometricType.weak = face Android (2D), BiometricType.strong = fingerprint/iris
+}
+
