@@ -1,71 +1,99 @@
+import 'package:local_auth/error_codes.dart';
+import 'package:local_auth/local_auth.dart';
+
 enum BiometricErrorCode {
-  noBiometricHardware,  // Tidak ada sensor biometrik di perangkat
-  notEnrolled,          // Sensor ada, tapi belum ada data sidik jari/wajah terdaftar
-  temporaryLockout,     // Terkunci sementara (terlalu banyak percobaan gagal)
-  biometricLockout,     // Terkunci permanen (butuh buka kunci perangkat dengan PIN dulu)
-  userCanceled,         // User menekan tombol Batal
-  systemCanceled,       // Sistem membatalkan (mis. ada telepon masuk)
-  unknown,
+  noBiometricHardware, // Tidak ada sensor biometrik
+  notEnrolled,         // Belum ada sidik jari / face terdaftar
+  temporaryLockout,    // Terkunci sementara
+  biometricLockout,    // Terkunci permanen
+  userCanceled,        // User membatalkan
+  systemCanceled,      // Sistem membatalkan
+  unknown,             // Error tidak diketahui
 }
 
 class BiometricException implements Exception {
-  final BiometricErrorCode code;    // kategori error
-  final String message;             // pesan teknis (untuk debugging/log)
-  final String userMessage;         // pesan untuk ditampilkan ke user
+  final BiometricErrorCode code;
+  final String message;
+  final String userMessage;
 
-  // Constructor dari LocalAuthException (konversi error OS → custom model)
-  factory BiometricException.fromLocalAuthException(LocalAuthException e) {
+  BiometricException({
+    required this.code,
+    required this.message,
+    required this.userMessage,
+  });
+
+  factory BiometricException.fromLocalAuthException(
+    LocalAuthException e,
+  ) {
+
     switch (e.code) {
+
       case LocalAuthExceptionCode.noBiometricHardware:
         return BiometricException(
           code: BiometricErrorCode.noBiometricHardware,
-          userMessage: 'Perangkat tidak memiliki sensor biometrik.',
-          ...
+          message: e.message ?? 'No biometric hardware',
+          userMessage:
+              'Perangkat tidak memiliki sensor biometrik.',
         );
-      case LocalAuthExceptionCode.noBiometricsEnrolled:
+
+\      case LocalAuthExceptionCode.noBiometricsEnrolled:
         return BiometricException(
           code: BiometricErrorCode.notEnrolled,
-          userMessage: 'Belum ada sidik jari tersimpan. Daftarkan di Pengaturan.',
-          ...
+          message: e.message ?? 'No biometrics enrolled',
+          userMessage:
+              'Belum ada sidik jari tersimpan. Daftarkan di Pengaturan.',
         );
-      // ... kasus lainnya
+
+      case LocalAuthExceptionCode.temporaryLockout:
+        return BiometricException(
+          code: BiometricErrorCode.temporaryLockout,
+          message: e.message ?? 'Temporary lockout',
+          userMessage:
+              'Terlalu banyak percobaan gagal. Coba lagi nanti.',
+        );
+
+      case LocalAuthExceptionCode.biometricLockout:
+        return BiometricException(
+          code: BiometricErrorCode.biometricLockout,
+          message: e.message ?? 'Biometric lockout',
+          userMessage:
+              'Biometrik terkunci. Buka perangkat dengan PIN terlebih dahulu.',
+        );
+
+      case LocalAuthExceptionCode.userCanceled:
+        return BiometricException(
+          code: BiometricErrorCode.userCanceled,
+          message: e.message ?? 'User canceled',
+          userMessage: 'Autentikasi dibatalkan.',
+        );
+
+      case LocalAuthExceptionCode.systemCanceled:
+        return BiometricException(
+          code: BiometricErrorCode.systemCanceled,
+          message: e.message ?? 'System canceled',
+          userMessage:
+              'Autentikasi dibatalkan oleh sistem.',
+        );
+
+      default:
+        return BiometricException(
+          code: BiometricErrorCode.unknown,
+          message: e.message ?? 'Unknown error',
+          userMessage:
+              'Terjadi kesalahan biometrik.',
+        );
     }
   }
-  class BiometricException implements Exception {
-  final BiometricErrorCode code;    // kategori error
-  final String message;             // pesan teknis (untuk debugging/log)
-  final String userMessage;         // pesan untuk ditampilkan ke user
 
-  // Constructor dari LocalAuthException (konversi error OS → custom model)
-  factory BiometricException.fromLocalAuthException(LocalAuthException e) {
-    switch (e.code) {
-      case LocalAuthExceptionCode.noBiometricHardware:
-        return BiometricException(
-          code: BiometricErrorCode.noBiometricHardware,
-          userMessage: 'Perangkat tidak memiliki sensor biometrik.',
-          ...
-        );
-      case LocalAuthExceptionCode.noBiometricsEnrolled:
-        return BiometricException(
-          code: BiometricErrorCode.notEnrolled,
-          userMessage: 'Belum ada sidik jari tersimpan. Daftarkan di Pengaturan.',
-          ...
-        );
-      // ... kasus lainnya
-    }
-  }
-
-  // ─── Computed getters — keputusan UI ───────────────────────────────────
-
-  // Tampilkan tombol "Coba Lagi"?
-  bool get isRetryable => code == BiometricErrorCode.userCanceled ||
+  bool get isRetryable =>
+      code == BiometricErrorCode.userCanceled ||
       code == BiometricErrorCode.systemCanceled ||
       code == BiometricErrorCode.unknown;
 
-  // Tampilkan tombol "Buka Pengaturan"?
-  bool get requiresSettings => code == BiometricErrorCode.notEnrolled;
+  bool get requiresSettings =>
+      code == BiometricErrorCode.notEnrolled;
 
-  // Otomatis pindah ke form password?
-  bool get requiresFallback => code == BiometricErrorCode.noBiometricHardware ||
+  bool get requiresFallback =>
+      code == BiometricErrorCode.noBiometricHardware ||
       code == BiometricErrorCode.biometricLockout;
 }
