@@ -46,3 +46,12 @@ ScaleTransition(
   child: /* ikon biometrik */,
 )
 
+void _handleError(BiometricException e) {
+  setState(() {
+    _errorMessage = e.userMessage;
+    _errorCode = e.code;
+    // Jika error membutuhkan fallback (lockout permanen / tidak ada hardware),
+    // otomatis pindah ke form password
+    if (e.requiresFallback) _activeMethod = _AuthMethod.password;
+  });
+}
