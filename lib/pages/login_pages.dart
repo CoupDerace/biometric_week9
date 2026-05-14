@@ -1,57 +1,121 @@
-// Enum internal untuk mode tampilan
+import 'package:flutter/material.dart';
+import 'package:local_auth/local_auth.dart';
+
 enum _AuthMethod { face, fingerprint, password }
 
-class _LoginPageState extends State<LoginPage> {
-  _AuthMethod? _activeMethod;  // null = halaman pemilihan metode
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage>
+    with SingleTickerProviderStateMixin {
+
+  _AuthMethod? _activeMethod;
+
   bool _isLoading = false;
+
   String? _errorMessage;
+
   BiometricErrorCode? _errorCode;
-  List<_AuthMethod> _availableMethods = [];  // diisi saat initState
-}
 
-@override
-void initState() {
-  super.initState();
-  _init();  // Panggil async, jangan await di initState
-}
+  List<_AuthMethod> _availableMethods = [];
 
-Future<void> _init() async {
-  final available = await _service.isBiometricAvailable();
-  final types = await _service.getAvailableBiometrics();
+  final BiometricService _service = BiometricService();
 
-  // Tentukan metode yang tersedia berdasarkan BiometricType
-  // Android face  → BiometricType.weak
-  // iOS Face ID   → BiometricType.face
-  // Fingerprint   → BiometricType.fingerprint atau BiometricType.strong
-  final hasFace = types.contains(BiometricType.face) || types.contains(BiometricType.weak);
-  final hasFingerprint = types.contains(BiometricType.fingerprint) ||
-      types.contains(BiometricType.strong);
+  late final AnimationController _pulseController;
 
-  // Password selalu tersedia
-  setState(() { _availableMethods = [..., _AuthMethod.password]; });
-}
-// Animasi 'berdenyut' saat menunggu respons biometrik
-late final AnimationController _pulseController = AnimationController(
-  vsync: this,
-  duration: const Duration(milliseconds: 900),
-)..repeat(reverse: true);  // otomatis bolak-balik
+  late final Animation<double> _pulseAnim;
 
-late final Animation<double> _pulseAnim = Tween(begin: 1.0, end: 1.12).animate(
-  CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
-);
+  @override
+  void initState() {
+    super.initState();
 
-// Digunakan di widget:
-ScaleTransition(
-  scale: _isLoading ? _pulseAnim : const AlwaysStoppedAnimation(1.0),
-  child: /* ikon biometrik */,
-)
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..repeat(reverse: true);
 
-void _handleError(BiometricException e) {
-  setState(() {
-    _errorMessage = e.userMessage;
-    _errorCode = e.code;
-    // Jika error membutuhkan fallback (lockout permanen / tidak ada hardware),
-    // otomatis pindah ke form password
-    if (e.requiresFallback) _activeMethod = _AuthMethod.password;
-  });
+    _pulseAnim = Tween<double>(begin: 1.0, end: 1.12).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+    );
+
+    _init();
+  }
+
+  Future<void> _init() async {
+    try {
+      final bool available = await _service.isBiometricAvailable();
+
+      final List<BiometricType> types = await _service.getAvailableBiometrics();
+
+      final methods = <_AuthMethod>[];
+
+      final bool hasFace =
+          types.contains(BiometricType.face) ||
+          types.contains(BiometricType.weak);
+
+      final bool hasFingerprint =
+          types.contains(BiometricType.fingerprint) ||
+          types.contains(BiometricType.strong);
+
+      if (available && hasFace) {
+        methods.add(_AuthMethod.face);
+      }
+
+      if (available && hasFingerprint) {
+        methods.add(_AuthMethod.fingerprint);
+      }
+
+      methods.add(_AuthMethod.password);
+
+      if (!mounted) return;
+
+      setState(() {
+        _availableMethods = methods;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _availableMethods = [_AuthMethod.password];
+
+        _errorMessage = 'Gagal memuat biometrik';
+      });
+    }
+  }
+
+  void _handleError(BiometricException e) {
+    setState(() {
+      _errorMessage = e.userMessage;
+
+      _errorCode = e.code;
+
+      if (e.requiresFallback) {
+        _activeMethod = _AuthMethod.password;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: ScaleTransition(
+          scale: _isLoading ? _pulseAnim : const AlwaysStoppedAnimation(1.0),
+
+          child: Icon(Icons.fingerprint, size: 90),
+        ),
+      ),
+    );
+  }
 }
