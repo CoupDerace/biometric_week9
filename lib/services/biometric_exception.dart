@@ -1,4 +1,3 @@
-import 'package:local_auth/error_codes.dart';
 import 'package:local_auth/local_auth.dart';
 
 enum BiometricErrorCode {
@@ -31,15 +30,15 @@ class BiometricException implements Exception {
       case LocalAuthExceptionCode.noBiometricHardware:
         return BiometricException(
           code: BiometricErrorCode.noBiometricHardware,
-          message: e.message ?? 'No biometric hardware',
+          message: e.toString(),
           userMessage:
               'Perangkat tidak memiliki sensor biometrik.',
         );
 
-\      case LocalAuthExceptionCode.noBiometricsEnrolled:
+      case LocalAuthExceptionCode.noBiometricsEnrolled:
         return BiometricException(
           code: BiometricErrorCode.notEnrolled,
-          message: e.message ?? 'No biometrics enrolled',
+          message: e.toString(),
           userMessage:
               'Belum ada sidik jari tersimpan. Daftarkan di Pengaturan.',
         );
@@ -47,7 +46,7 @@ class BiometricException implements Exception {
       case LocalAuthExceptionCode.temporaryLockout:
         return BiometricException(
           code: BiometricErrorCode.temporaryLockout,
-          message: e.message ?? 'Temporary lockout',
+          message: e.toString(),
           userMessage:
               'Terlalu banyak percobaan gagal. Coba lagi nanti.',
         );
@@ -55,7 +54,7 @@ class BiometricException implements Exception {
       case LocalAuthExceptionCode.biometricLockout:
         return BiometricException(
           code: BiometricErrorCode.biometricLockout,
-          message: e.message ?? 'Biometric lockout',
+          message: e.toString(),
           userMessage:
               'Biometrik terkunci. Buka perangkat dengan PIN terlebih dahulu.',
         );
@@ -63,14 +62,14 @@ class BiometricException implements Exception {
       case LocalAuthExceptionCode.userCanceled:
         return BiometricException(
           code: BiometricErrorCode.userCanceled,
-          message: e.message ?? 'User canceled',
+          message: e.toString(),
           userMessage: 'Autentikasi dibatalkan.',
         );
 
       case LocalAuthExceptionCode.systemCanceled:
         return BiometricException(
           code: BiometricErrorCode.systemCanceled,
-          message: e.message ?? 'System canceled',
+          message: e.toString(),
           userMessage:
               'Autentikasi dibatalkan oleh sistem.',
         );
@@ -78,7 +77,7 @@ class BiometricException implements Exception {
       default:
         return BiometricException(
           code: BiometricErrorCode.unknown,
-          message: e.message ?? 'Unknown error',
+          message: e.toString(),
           userMessage:
               'Terjadi kesalahan biometrik.',
         );
